@@ -1,45 +1,31 @@
 package ru.netology.dao.repository;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import org.springframework.stereotype.Repository;
-import ru.netology.dao.dto.PersonNameSurnameDto;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import ru.netology.dao.entity.Person;
+import ru.netology.dao.entity.PersonId;
+
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
-@Repository
-public class PersonRepository {
+public interface PersonRepository extends JpaRepository<Person, PersonId> {
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    //поиск по городу
+    List<Person> findByCityOfLiving(String city);
 
-    // Метод для поиска по городу (возвращает полные объекты)
-    public List<Person> getPersonsByCity(String city) {
-        return entityManager.createQuery(
-                        "SELECT p FROM Person p WHERE p.cityOfLiving = :city",
-                        Person.class)
-                .setParameter("city", city)
-                .getResultList();
-    }
+    //поиск по возрасту (меньше указанного, отсортировано по возрастанию)
+    List<Person> findByAgeLessThanOrderByAgeAsc(int age);
 
-    // Метод для поиска пользователей из MOSCOW (только name и surname)
-    public List<PersonNameSurnameDto> getPersonsFromMoscowNamesOnly() {
-        List<Object[]> results = entityManager.createQuery(
-                        "SELECT p.name, p.surname FROM Person p WHERE p.cityOfLiving = 'Moscow'",
-                        Object[].class)
-                .getResultList();
+    //поиск по имени и фамилии (возвращает Optional)
+    Optional<Person> findByNameAndSurname(String name, String surname);
 
-        return results.stream()
-                .map(result -> new PersonNameSurnameDto((String) result[0], (String) result[1]))
-                .collect(Collectors.toList());
-    }
+    //доп метод для поиска пользователей из MOSCOW (только name и surname)
+    @Query("SELECT p.name, p.surname FROM Person p WHERE p.cityOfLiving = 'Moscow'")
+    List<Object[]> findNameSurnameByCityOfLivingMoscow();
 
-    // Метод для поиска пользователей старше 27 лет
-    public List<Person> getPersonsOlderThan27() {
-        return entityManager.createQuery(
-                        "SELECT p FROM Person p WHERE p.age > 27 ORDER BY p.age DESC",
-                        Person.class)
-                .getResultList();
-    }
+    //доп метод для поиска пользователей старше указанного возраста
+    @Query("SELECT p FROM Person p WHERE p.age > :age ORDER BY p.age DESC")
+    List<Person> findPersonsOlderThan(@Param("age") int age);
+
 }
